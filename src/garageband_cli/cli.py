@@ -211,9 +211,25 @@ def cmd_render(args) -> int:
     return 0
 
 
+def _find_player() -> tuple[str, str] | None:
+    """Locate an audio player. Returns (name, full path)."""
+    for name in ("afplay", "ffplay", "aplay", "paplay"):
+        path = shutil.which(name)
+        if path:
+            return name, path
+    return None
+
+
+def _player_command(player: tuple[str, str], wav: Path) -> list[str]:
+    name, path = player
+    if name == "ffplay":
+        return [path, "-nodisp", "-autoexit", "-loglevel", "error", str(wav)]
+    return [path, str(wav)]
+
+
 def cmd_play(args) -> int:
     song = _load(args.song, args.strict)
-    player = next((p for p in ("afplay", "ffplay", "aplay", "paplay") if shutil.which(p)), None)
+    player = _find_player()
     if player is None:
         raise GBError("no audio player found",
                       hint="render to a file instead with: gb render " + args.song)
@@ -224,11 +240,8 @@ def cmd_play(args) -> int:
         if not args.quiet:
             console.info(f"Playing {song.title} ({console.duration(result.seconds)}) "
                          "- press Ctrl-C to stop")
-        cmd = [player, str(wav)]
-        if player == "ffplay":
-            cmd = [player, "-nodisp", "-autoexit", "-loglevel", "error", str(wav)]
         try:
-            subprocess.run(cmd, check=False)
+            subprocess.run(_player_command(player, wav), check=False)
         except KeyboardInterrupt:
             console.info()
     return 0
@@ -314,7 +327,7 @@ def cmd_watch(args) -> int:
     path = Path(args.song)
     if not path.is_file():
         raise GBError(f"no such file: {path}")
-    player = next((p for p in ("afplay", "ffplay", "aplay", "paplay") if shutil.which(p)), None)
+    player = _find_player()
     if player is None:
         raise GBError("no audio player found")
     console.info(f"Watching {path}. Save the file to hear it again. Press Ctrl-C to stop.")
@@ -348,7 +361,7 @@ def cmd_watch(args) -> int:
     return 0
 
 
-def _watch_render(args, path: Path, wav: Path, player: str) -> subprocess.Popen | None:
+def _watch_render(args, path: Path, wav: Path, player: tuple[str, str]) -> subprocess.Popen | None:
     """Render the song and start playing it. Problems are printed, not raised."""
     stamp = time.strftime("%H:%M:%S")
     try:
@@ -366,10 +379,7 @@ def _watch_render(args, path: Path, wav: Path, player: str) -> subprocess.Popen 
                  f"{console.style('▶', 'green', stream=sys.stderr)} {song.title} "
                  f"({song.bars} bars, {console.duration(result.seconds)}, "
                  f"rendered in {time.time() - started:.1f}s)")
-    cmd = [player, str(wav)]
-    if player == "ffplay":
-        cmd = [player, "-nodisp", "-autoexit", "-loglevel", "error", str(wav)]
-    return subprocess.Popen(cmd)
+    return subprocess.Popen(_player_command(player, wav))
 
 
 def cmd_guide(args) -> int:
