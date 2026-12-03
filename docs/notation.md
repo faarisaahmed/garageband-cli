@@ -168,11 +168,14 @@ Repeat one item with `*N`, or a group with `( ... )*N`:
 bass: C2:e*8  ( F2:q G2 )*2
 ```
 
-Name a pattern with `let` and use it with `$`:
+Name a pattern with `let` and use it with `$`. A long pattern can continue on
+lines that start with `|`:
 
 ```
 let riff = C4:e E4 G4 E4
-lead: $riff*4  D4:w
+let tune = C4:q D4 E4 F4
+         | G4:h E4:h
+lead: $riff*4  D4:w | $tune
 ```
 
 ## Drums

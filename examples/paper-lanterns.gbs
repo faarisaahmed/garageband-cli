@@ -1,0 +1,74 @@
+title: Paper Lanterns
+tempo: 82
+time: 4/4
+key: D minor
+swing: 58%
+reverb: 0.2
+
+@keys     instrument="Steinway Grand Piano 2"  volume=0.75  pan=-0.2  reverb=0.3
+@bass     instrument="Upright Jazz Bass"       octave=1     volume=0.95
+@clarinet instrument="Clarinet Solo Legato"    volume=0.88  pan=0.2   reverb=0.3
+@drums    drums                                volume=0.7
+
+# Piano voicings: Dm9 | G13 | Cmaj9 | Am7 - A7
+let keysA = [F3 A3 C4 E4]:h. r:e [F3 A3 C4 E4]:e | [F3 B3 E4]:h. r:q | [E3 G3 B3 D4]:h. r:e [E3 G3 B3 D4]:e | [G3 C4 E4]:h [G3 C#4 F4]:h
+# Fmaj9 | Em7 | Dm9 | G7sus4 - G7
+let keysB = [A3 C4 E4 G4]:h. r:e [A3 C4 E4 G4]:e | [G3 B3 D4]:h. r:q | [F3 A3 C4 E4]:h. r:e [F3 A3 C4 E4]:e | [F3 C4 D4]:h [F3 B3 D4]:h
+
+let bassA = D2:q. r:e r:q A1:e C2:e | G1:q. r:e r:q D2:e F2:e | C2:q. r:e r:q G1:e B1:e | A1:q. r:e r:e E2:e C#2:q
+let bassB = F1:q. r:e r:q C2:e E2:e | E1:q. r:e r:q B1:e D2:e | D2:q. r:e r:q A1:e C2:e | G1:q. r:e r:e D2:e G1:e A1:e
+
+let melA1 = r:e A4:e C5:e D5:e E5:q. D5:e | C5:q A4:e G4:e r:h | r:e G4:e A4:e C5:e D5:q E5:e G5:e | E5:h. r:q
+let melA2 = r:e A4:e C5:e D5:e F5:q. E5:e | D5:e C5:e A4:q r:h | r:q G4:e A4:e C5:q B4:e G4:e | A4:h. r:q
+let melA3 = r:e A4:e C5:e D5:e F5:q. G5:e | A5:q G5:e E5:e D5:h | r:q C5:e D5:e E5:q G4:e B4:e | A4:w
+let melB1 = C5:q. E5:e G5:h | F5:e E5:e D5:q B4:h | r:e A4:e C5:e E5:e F5:q E5:q | D5:h. r:q
+let melB2 = C5:q. E5:e A5:q G5:q | G5:e F5:e E5:e D5:e B4:h | r:e C5:e D5:e E5:e F5:q. A4:e | B4:h r:e D5:e C5:e B4:e
+
+== Intro ==
+keys:     !p $keysA
+bass:     r:4m
+clarinet: r:4m
+drums/hat: ---------------- ---------------- o-x-o-x-o-x-o-x- o-x-o-x-o-x-o-xo
+drums/rim: ---------------- ---------------- ----x-------x--- ----x-------x---
+
+== Verse ==
+keys:     !mp $keysA*2
+bass:     !mf $bassA*2
+clarinet: !mp $melA1 | $melA2
+drums/kick:  (x------x--x----- x-------x--x----)*4
+drums/snare: (----x-------x---)*8
+drums/hat:   (x-xox-x-x-xox-x-)*8
+
+== Chorus ==
+keys:     !mp $keysB*2
+bass:     !mf $bassB*2
+clarinet: !mf $melB1 | $melB2
+drums/crash:  x---------------
+drums/kick:   (x------x--x----- x-------x--x----)*4
+drums/snare:  (----x-------x---)*8
+drums/hat:    (x-xox-x-x-xox-x- x-xox-x-x-xox-xo)*4
+drums/shaker: (--o---o---o---o-)*8
+
+== Break ==
+keys:     !p $keysA
+bass:     !mp D2:w | G1:w | C2:w | A1:h. C#2:q
+clarinet: r:2m r:h r:e E5:e D5:e C5:e | A4:w
+drums/rim: (----x-------x---)*4
+drums/hat: (o-x-o-x-o-x-o-x-)*3 o-x-o-x-o-x-ooxo
+
+== Verse 2 ==
+keys:     !mp $keysA*2
+bass:     !mf $bassA*2
+clarinet: !mf $melA1 | $melA3
+drums/kick:   (x------x--x----- x-------x--x----)*4
+drums/snare:  (----x-------x---)*8
+drums/hat:    (x-xox-x-x-xox-x-)*8
+drums/shaker: (--o---o---o---o-)*8
+
+== Outro ==
+keys:     !p [F3 A3 C4 E4]:w | [F3 B3 E4]:w | [E3 G3 B3 D4]:w | !pp [F3 A3 C4 E4]:w
+bass:     !mp D2:w | G1:w | C2:w | D2:w
+clarinet: !p r:w | r:w | r:h E5:q D5:q | D5:w
+drums/kick: x--------------- ---------------- ---------------- ----------------
+drums/hat:  o-x-o-x-o-x-o-x- o-x-o-x-o-x-o--- ---------------- ----------------
+drums/rim:  ----x-------x--- ----x----------- ---------------- ----------------

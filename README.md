@@ -2,9 +2,27 @@
 
 [![CI](https://github.com/faarisaahmed/garageband-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/faarisaahmed/garageband-cli/actions/workflows/ci.yml)
 
-Make GarageBand music from the command line. Write a song as plain text, hear
-it played with GarageBand's own instruments and Apple Loops, export audio, and
-open it in GarageBand when you want to keep going there.
+Describe a song in a sentence and hear it played with GarageBand's own
+instruments, without opening GarageBand.
+
+```console
+$ gb generate "a warm, slow lo-fi hip hop beat with mellow piano, upright bass and a flute melody" --play
+Writing the song with Claude (via the claude command). This can take a minute...
+✓ wrote paper-lanterns.gbs: Paper Lanterns (36 bars, 74 BPM, 1:57)
+Playing Paper Lanterns (1:59) - press Ctrl-C to stop
+```
+
+The song is a plain text file you can read, edit by hand, or change by asking:
+
+```console
+$ gb generate --edit paper-lanterns.gbs "make it a bit faster and swap the flute for a clarinet"
+✓ wrote paper-lanterns.gbs: Paper Lanterns (36 bars, 82 BPM, 1:45)
+```
+
+When you want to keep going in GarageBand, `gb open paper-lanterns.gbs` sends
+it there. That song is in [examples/paper-lanterns.gbs](examples/paper-lanterns.gbs).
+
+You can also write songs yourself. This is a complete one:
 
 ```
 title: First Light
@@ -62,8 +80,9 @@ a song's tempo without changing their pitch (`brew install ffmpeg`).
 ## Quick start
 
 ```sh
-gb new my-song            # create my-song.gbs from a template
-gb play my-song.gbs       # hear it
+gb generate "an upbeat funk groove with brass stabs" --play   # have Claude write one
+gb new my-song            # or start my-song.gbs from a template
+gb watch my-song.gbs      # replay it every time you save the file
 gb render my-song.gbs     # write my-song.wav
 gb open my-song.gbs       # open it in GarageBand
 ```
@@ -75,6 +94,8 @@ sounds; `band` and `loops` use GarageBand's library.
 
 | Command          | What it does                                                        |
 | ---------------- | ------------------------------------------------------------------- |
+| `gb generate`    | Have Claude write a song from a description, or revise one with `--edit` |
+| `gb watch`       | Replay a song every time the file is saved                          |
 | `gb new`         | Create a song file from a template                                  |
 | `gb check`       | Validate a song and show its tracks, length and any warnings        |
 | `gb render`      | Render to `.wav`, `.mp3`, `.m4a`, `.flac`, `.aiff` or `.ogg`        |
@@ -83,6 +104,7 @@ sounds; `band` and `loops` use GarageBand's library.
 | `gb open`        | Export MIDI and open it in GarageBand                               |
 | `gb instruments` | List the instruments you can use, or inspect one with `--info`      |
 | `gb loops`       | Search the Apple Loops library by name, type, genre or key          |
+| `gb guide`       | Print the song format guide                                         |
 | `gb doctor`      | Show what is installed and what each optional tool is for           |
 
 Useful options for `render` and `play`:
@@ -98,6 +120,31 @@ gb render song.gbs --bit-depth 24 --sample-rate 48000
 
 `gb check`, `gb instruments` and `gb loops` accept `--json` for scripting.
 Progress and warnings go to stderr, so stdout stays clean for pipes.
+
+## Generating songs
+
+`gb generate` sends your description to Claude along with the song format
+guide and the list of instruments installed on your machine. The reply is
+checked: every bar must add up, every instrument must exist. Anything wrong is
+sent back to be fixed, up to three times, so what lands on disk plays.
+
+It reaches Claude in one of two ways, picked automatically:
+
+- **The `claude` command**, if you have [Claude Code](https://claude.com/claude-code)
+  installed. It uses the login you already have.
+- **The Anthropic API**, if you install the extra and set a key:
+
+  ```sh
+  uv tool install "garageband-cli[ai] @ git+https://github.com/faarisaahmed/garageband-cli"
+  export ANTHROPIC_API_KEY=...
+  ```
+
+  API calls are billed to your Anthropic account. The default model is Claude
+  Opus 5.5; if it declines a request, the API retries on a fallback model.
+
+Use `--backend api` or `--backend claude` to choose, and `--model` to pick a
+different model. Your description and your instrument names are sent to
+Anthropic; your audio files are not.
 
 ## Writing songs
 
@@ -178,6 +225,9 @@ To use sounds stored somewhere else, set `GB_INSTRUMENT_PATH`,
 - Only sampler-based instruments can be played. GarageBand's synthesiser
   patches (Alchemy and others) and Drummer tracks are not available.
 - One tempo and one time signature per song.
+- `gb generate` needs access to Claude, and how good a song is varies from one
+  run to the next. It writes notes, not audio, so it can only use the
+  instruments you have.
 
 ## Development
 

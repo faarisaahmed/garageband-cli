@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 - 2026-12-02
+
+- `gb generate`: describe a song and Claude writes it, through the Anthropic
+  API or the `claude` command. Replies are validated and mistakes are sent back
+  for correction. `--edit` revises an existing song from a description.
+- `gb watch`: replays a song each time the file is saved.
+- `gb guide`: prints the song format guide.
+- `let` patterns can continue on lines that start with `|`.
+
 ## 0.1.0 - 2026-12-02
 
 First release.

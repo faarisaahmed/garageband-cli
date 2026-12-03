@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from . import __version__, console
@@ -233,6 +234,151 @@ def cmd_play(args) -> int:
     return 0
 
 
+def _slug(title: str) -> str:
+    import re
+
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "song"
+
+
+def cmd_generate(args) -> int:
+    from . import ai
+
+    prompt = " ".join(args.prompt).strip()
+    if not prompt:
+        raise GBError("say what you want", hint='for example: gb generate "a slow lo-fi beat '
+                      'in A minor with a mellow piano"')
+    existing = None
+    if args.edit:
+        try:
+            existing = Path(args.edit).read_text(encoding="utf-8")
+        except OSError as exc:
+            raise GBError(f"can't read {args.edit}: {exc.strerror}") from None
+    name, backend = ai.pick_backend(args.backend, args.model)
+    err = sys.stderr
+
+    def on_attempt(number: int, problems: list[str]) -> None:
+        if args.quiet:
+            return
+        if number == 1:
+            via = "the Anthropic API" if name == "api" else "the claude command"
+            verb = "Revising" if existing else "Writing"
+            console.info(f"{verb} the song with Claude (via {via}). This can take a minute...")
+        else:
+            console.info(f"  {console.style('↻', 'yellow', stream=err)} fixing "
+                         f"{len(problems)} problem(s), attempt {number} of {args.attempts}")
+            for problem in problems[:3]:
+                console.info(console.style(f"      {problem}", "dim", stream=err))
+
+    result = ai.generate(prompt, backend, existing=existing, attempts=args.attempts,
+                         fallback=args.fallback, on_attempt=on_attempt)
+
+    if args.output:
+        path = Path(args.output)
+        if path.suffix != EXTENSION:
+            path = path.with_name(path.name + EXTENSION)
+    elif args.edit:
+        path = Path(args.edit)
+    else:
+        base = _slug(result.song.title)
+        path = Path(base + EXTENSION)
+        counter = 2
+        while path.exists():
+            path = Path(f"{base}-{counter}{EXTENSION}")
+            counter += 1
+    if args.edit and path == Path(args.edit):
+        backup = path.with_name(path.name + ".bak")
+        backup.write_text(existing, encoding="utf-8")
+        console.info(f"  previous version kept as {backup}")
+    elif path.exists() and not args.force:
+        raise GBError(f"{path} already exists", hint="pass --force to overwrite it")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(result.text, encoding="utf-8")
+
+    song = result.song
+    console.ok(f"wrote {path}: {console.style(song.title, 'bold', stream=err)} "
+               f"({song.bars} bars, {song.tempo:g} BPM, {console.duration(song.duration_seconds)})")
+    for problem in result.problems:
+        console.warn(problem)
+    if result.problems:
+        console.info("  These were left after the last attempt; the song still plays.")
+    if args.play:
+        args.song, args.strict, args.bars, args.only = str(path), False, None, None
+        args.sample_rate = 44100
+        return cmd_play(args)
+    console.info(f"  hear it:    gb play {path}")
+    console.info(f'  change it:  gb generate --edit {path} "what to change"')
+    return 0
+
+
+def cmd_watch(args) -> int:
+    path = Path(args.song)
+    if not path.is_file():
+        raise GBError(f"no such file: {path}")
+    player = next((p for p in ("afplay", "ffplay", "aplay", "paplay") if shutil.which(p)), None)
+    if player is None:
+        raise GBError("no audio player found")
+    console.info(f"Watching {path}. Save the file to hear it again. Press Ctrl-C to stop.")
+    process: subprocess.Popen | None = None
+    last = None
+    args.quiet = True
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = Path(tmp) / "watch.wav"
+        try:
+            while True:
+                try:
+                    stamp = path.stat().st_mtime_ns
+                except OSError:
+                    stamp = last
+                if stamp != last:
+                    last = stamp
+                    if process and process.poll() is None:
+                        process.terminate()
+                        process.wait()
+                    process = _watch_render(args, path, wav, player)
+                    if args.once:
+                        if process:
+                            process.wait()
+                        return 0
+                time.sleep(0.25)
+        except KeyboardInterrupt:
+            console.info()
+        finally:
+            if process and process.poll() is None:
+                process.terminate()
+    return 0
+
+
+def _watch_render(args, path: Path, wav: Path, player: str) -> subprocess.Popen | None:
+    """Render the song and start playing it. Problems are printed, not raised."""
+    stamp = time.strftime("%H:%M:%S")
+    try:
+        started = time.time()
+        song = _load(str(path))
+        result = _render(song, args)
+        _write_audio(result.audio, result.sample_rate, wav, 16)
+    except SongError as exc:
+        _print_song_error(exc)
+        return None
+    except GBError as exc:
+        console.error(exc.message, exc.hint)
+        return None
+    console.info(f"{console.style(stamp, 'dim', stream=sys.stderr)} "
+                 f"{console.style('▶', 'green', stream=sys.stderr)} {song.title} "
+                 f"({song.bars} bars, {console.duration(result.seconds)}, "
+                 f"rendered in {time.time() - started:.1f}s)")
+    cmd = [player, str(wav)]
+    if player == "ffplay":
+        cmd = [player, "-nodisp", "-autoexit", "-loglevel", "error", str(wav)]
+    return subprocess.Popen(cmd)
+
+
+def cmd_guide(args) -> int:
+    from .ai import notation_guide
+
+    console.out(notation_guide())
+    return 0
+
+
 def _export_midi(song: Song, source: str, output: str | None) -> Path:
     path = Path(output) if output else Path(Path(source).stem + ".mid")
     if path.is_dir():
@@ -424,7 +570,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Write music as text, render it with GarageBand's instruments, and open "
                     "it in GarageBand.",
         epilog="quick start:\n"
-               "  gb new my-song            create my-song.gbs from a template\n"
+               '  gb generate "a mellow lo-fi beat"   have Claude write a song\n'
+               "  gb new my-song            or start my-song.gbs from a template\n"
+               "  gb watch my-song.gbs      replay it every time you save\n"
                "  gb play my-song.gbs       hear it\n"
                "  gb render my-song.gbs     write my-song.wav (or -o my-song.mp3)\n"
                "  gb open my-song.gbs       keep working on it in GarageBand\n\n"
@@ -445,6 +593,37 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--list", action="store_true", help="list the templates")
     p.add_argument("-f", "--force", action="store_true", help="overwrite an existing file")
     p.set_defaults(func=cmd_new)
+
+    p = sub.add_parser("generate", help="have Claude write (or revise) a song from a description",
+                       description="Describe the music you want and Claude writes the song "
+                                   "file. The result is checked and corrected automatically. "
+                                   "Uses the Anthropic API if the SDK and a key are set up, "
+                                   "otherwise the 'claude' command.")
+    p.add_argument("prompt", nargs="+", help="what you want, in plain words")
+    p.add_argument("-o", "--output", metavar="FILE",
+                   help="where to write the song (default: named after its title)")
+    p.add_argument("--edit", metavar="FILE",
+                   help="revise this existing song instead of writing a new one")
+    p.add_argument("--play", action="store_true", help="play the song when it is ready")
+    p.add_argument("--backend", choices=("auto", "api", "claude"), default="auto",
+                   help="how to reach Claude (default: auto)")
+    p.add_argument("--model", help="model to use instead of the default")
+    p.add_argument("--attempts", type=int, default=3,
+                   help="how many tries to get a valid song (default: 3)")
+    p.add_argument("--fallback", action="store_true",
+                   help="allow instruments that are not installed (built-in sounds stand in)")
+    p.add_argument("-f", "--force", action="store_true", help="overwrite an existing file")
+    p.add_argument("-q", "--quiet", action="store_true", help="don't print progress")
+    p.set_defaults(func=cmd_generate)
+
+    p = sub.add_parser("watch", help="replay a song every time you save it")
+    p.add_argument("song", help="song file (.gbs)")
+    p.add_argument("--once", action="store_true", help=argparse.SUPPRESS)
+    _add_render_options(p)
+    p.set_defaults(func=cmd_watch)
+
+    p = sub.add_parser("guide", help="print the song format guide")
+    p.set_defaults(func=cmd_guide)
 
     p = sub.add_parser("check", help="validate a song and show a summary")
     p.add_argument("song", help="song file (.gbs)")

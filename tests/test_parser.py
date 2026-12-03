@@ -191,3 +191,9 @@ def test_empty_songs():
 def test_time_signature_must_come_first():
     with pytest.raises(SongError, match="before any notes"):
         song("p: C4\ntime: 3/4\n")
+
+
+def test_let_can_continue_on_bar_lines():
+    s = song("let tune = C4:q D4 E4 F4\n         | G4:h E4:h\np: $tune | A4:w\n")
+    assert [e[2] for e in events(s)] == [60, 62, 64, 65, 67, 64, 69]
+    assert not [w for w in s.warnings if "bar" in w.message]

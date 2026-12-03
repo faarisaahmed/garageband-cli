@@ -102,6 +102,7 @@ class Parser:
         self.patterns: dict[str, tuple[str, int, int]] = {}
         self.section_start = Fraction(0)
         self.last_lane: tuple[str, str | None] | None = None
+        self.last_let: str | None = None  # set while the previous line was a `let`
         self.line_no = 0
         self.event_count = 0
         self.header_seen: set[str] = set()
@@ -132,6 +133,8 @@ class Parser:
             if not stripped:
                 continue
             indent = len(line) - len(line.lstrip())
+            if not stripped.startswith("|"):
+                self.last_let = None
             if stripped.startswith("=="):
                 self._section(stripped)
             elif stripped.startswith("@"):
@@ -167,6 +170,7 @@ class Parser:
             raise self.error(f"pattern '{name}' is empty", col=indent + 1)
         col = indent + m.start(2) + 1
         self.patterns[name] = (body, self.line_no, col)
+        self.last_let = name
 
     def _keyed_line(self, stripped: str, indent: int) -> None:
         m = _LINE_RE.match(stripped)
@@ -192,6 +196,10 @@ class Parser:
         self._run_pattern(key, rest, rest_col)
 
     def _continuation(self, stripped: str, indent: int) -> None:
+        if self.last_let is not None:
+            body, line, col = self.patterns[self.last_let]
+            self.patterns[self.last_let] = (f"{body} {stripped}", line, col)
+            return
         if self.last_lane is None:
             raise self.error(
                 "this line continues a pattern, but there is no pattern line above it",

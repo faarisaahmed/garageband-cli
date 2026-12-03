@@ -161,3 +161,29 @@ def test_examples_are_valid():
     assert len(examples) >= 4
     for path in examples:
         assert load_song(path).warnings == [], path.name
+
+
+def test_watch_renders_and_plays_once(tmp_path, capsys, monkeypatch):
+    import shutil
+
+    from garageband_cli import cli
+
+    path = str(tmp_path / "a.gbs")
+    run(capsys, "new", path)
+    true = shutil.which("true")
+    monkeypatch.setattr(cli.shutil, "which", lambda name: true if name == "afplay" else None)
+    code, _, err = run(capsys, "watch", path, "--once", "--bars", "1")
+    assert code == 0 and "▶" in err and "rendered in" in err
+
+
+def test_watch_reports_song_errors_without_stopping(tmp_path, capsys, monkeypatch):
+    import shutil
+
+    from garageband_cli import cli
+
+    path = tmp_path / "bad.gbs"
+    path.write_text("@p instrument=synth:sine\np: nope\n")
+    true = shutil.which("true")
+    monkeypatch.setattr(cli.shutil, "which", lambda name: true if name == "afplay" else None)
+    code, _, err = run(capsys, "watch", str(path), "--once")
+    assert code == 0 and "not a note" in err
