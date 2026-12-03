@@ -33,7 +33,7 @@ Rendering First Light (4 bars at 96 BPM)
 
 ## Install
 
-Requires Python 3.9 or newer.
+Requires Python 3.10 or newer.
 
 ```sh
 # with uv
