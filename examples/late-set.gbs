@@ -1,0 +1,34 @@
+# Late Set
+#
+# Uses GarageBand's sampled instruments. If one is missing on your machine,
+# run `gb instruments` to pick another, or render with --fallback.
+
+title: Late Set
+tempo: 104
+time: 4/4
+key: C major
+swing: 58%
+
+@piano  instrument="Classical Grand"    volume=0.9
+# GarageBand's basses sound an octave below the written note, as real bass
+# parts do, so octave=1 lifts this one back to concert pitch.
+@bass   instrument="Upright Jazz Bass"  volume=1.0  octave=1
+@drums  drums                           volume=0.7
+
+let comp = <Dm7>:q. <Dm7>:e r:h | <G7>:q. <G7>:e r:h | <Cmaj7>:q. <Cmaj7>:e r:h | <A7>:q. <A7>:e r:h
+let walk = D2:q F2 A2 C3 | G2 B2 D3 F2 | C2 E2 G2 B2 | A2 C#3 E2 G2
+
+== Head ==
+piano:      $comp*2
+piano/rh:   !mf r:q A4:e C5 E5:q D5:e C5 | B4:q. G4:e r:h | r:q G4:e B4 D5:q C5:e B4 | A4:q. E4:e r:h
+          | r:q F5:e E5 D5:q C5:e A4 | B4:q. D5:e r:h | E5:q. D5:e C5:q G4 | A4:h r:h
+bass:       $walk*2
+drums/ride: (x--xx-x-x--xx-x-)*8
+drums/hat:  (----x-------x---)*8
+drums/kick: (x---------x-----)*8
+
+== Ending ==
+piano:      <Cmaj7>:w
+piano/rh:   !mp [E5 G5]:w
+bass:       C2:w
+drums/ride: x---------------

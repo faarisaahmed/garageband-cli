@@ -1,0 +1,41 @@
+# First Light
+#
+# A song is plain text. Play it with:   gb play <this file>
+# Full notation guide:                  docs/notation.md
+
+title: First Light
+tempo: 96
+time: 4/4
+key: A minor
+
+# Tracks. These use built-in sounds, so the song plays on any machine.
+# Run `gb instruments` to see the GarageBand instruments you can use instead.
+@keys   instrument=synth:epiano  volume=0.9
+@bass   instrument=synth:bass    volume=0.9
+@lead   instrument=synth:lead    volume=0.5  pan=0.25
+@drums  drums                    volume=0.8
+
+# Reusable patterns. Durations: w h q e s (whole, half, quarter, eighth, 16th).
+let chords = <Am7>:w | <Fmaj7>:w | <C>:w | <G>:w
+let bassline = A1:q. A1:e r:q E2 | F1:q. F1:e r:q C2 | C2:q. C2:e r:q G1 | G1:q. G1:e r:q D2
+
+== Intro ==
+keys:  $chords
+bass:  r:4m
+drums/hat:   ----------------  ----------------  x-x-x-x-x-x-x-x-  x-x-x-x-x-x-x-xo
+
+== Verse ==
+keys:  $chords*2
+bass:  $bassline*2
+lead:  !mf A4:q C5:e E5:q. D5:q | C5:q A4:e C5:q. r:q | G4:q C5:e E5:q. D5:q | B4:h. r:q
+     | A4:q C5:e E5:q. G5:q | F5:q E5:e C5:q. r:q | E5:q D5:e C5:q. G4:q | B4:h. r:q
+drums/kick:  (x-------x-x-----)*8
+drums/snare: (----x-------x---)*8
+drums/hat:   (x-x-x-x-x-x-x-x-)*8
+
+== Outro ==
+keys:  <Am7>:w
+bass:  A1:w
+lead:  !mp A4:w
+drums/kick:  x---------------
+drums/crash: x---------------

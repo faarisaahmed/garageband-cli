@@ -1,0 +1,21 @@
+# Sly Dog
+#
+# Apple Loops are stretched to the song's tempo and repeated for as long as
+# you ask. Find loops with:   gb loops drums     gb loops --genre "Hip Hop"
+# A loop can also be a path to any audio file.
+
+title: Sly Dog
+tempo: 90
+time: 4/4
+key: A minor
+
+@beat   loop="Sly Dog Lead Guitar 01"  volume=0.8
+@keys   instrument=synth:epiano        volume=0.7
+@drums  drums                          volume=0.7
+
+== A ==
+beat:        loop:8m
+keys:        <Am7>:2m <Dm7>:2m <Am7>:2m <E7>:2m
+drums/kick:  (x-------x-x-----)*8
+drums/snare: (----x-------x---)*8
+drums/hat:   (x-x-x-x-x-x-x-x-)*8

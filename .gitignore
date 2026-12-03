@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+
+# Rendered output
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.aiff
+*.mid
+!tests/data/**

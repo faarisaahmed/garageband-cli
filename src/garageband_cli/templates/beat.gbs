@@ -1,0 +1,39 @@
+# {{title}}
+#
+# A drum-machine groove. Each lane (drums/kick, drums/snare, ...) is a row of
+# 16 steps per bar:  x = hit   X = accent   o = ghost note   - = rest
+
+title: {{title}}
+tempo: 122
+time: 4/4
+key: F minor
+
+@drums  drums                  volume=0.9
+@bass   instrument=synth:bass  volume=0.9
+@stabs  instrument=synth:saw   volume=0.4  pan=-0.2
+@pad    instrument=synth:pad   volume=0.5
+
+let bass_a = F1:e r F1 r:s F1 r:e Ab1:e r:s Bb1 C2:e
+let bass_b = Db1:e r Db1 r:s Db1 r:e Eb1:e r:s F1 Ab1:e
+
+== Build ==
+drums/kick:  (x---x---x---x---)*4
+drums/hat:   (--x---x---x---x-)*4
+drums/clap:  ----------------  ----------------  ----x-------x---  ----x-------x--x
+pad:         <Fm7>:2m <Dbmaj7>:2m
+
+== Drop ==
+drums/kick:  (x---x---x---x---)*8
+drums/clap:  (----x-------x---)*8
+drums/hat:   (--X-o-X---X-o-X-)*8
+drums/ohat:  (--------------x-)*8
+bass:        ($bass_a | $bass_a | $bass_b | $bass_b)*2
+stabs:       ( r:e [F4 Ab4 C5]:s r:s r:q r:e [F4 Ab4 C5]:s r:s r:q )*4
+             | ( r:e [F4 Ab4 Db5]:s r:s r:q r:e [Eb4 Ab4 C5]:s r:s r:q )*4
+pad:         <Fm7>:2m <Dbmaj7>:2m <Fm7>:2m <Dbmaj7>:2m
+
+== End ==
+drums/kick:  x---------------
+drums/crash: x---------------
+bass:        F1:w
+pad:         <Fm7>:w
